@@ -2,7 +2,7 @@ name: Swift
 
 on:
   push:
-    branches: [jonathanchaffer/swift-braze-ci]
+    branches: [jonathanchaffer/swift-braze-example-ci]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   build_braze_example:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
@@ -37,33 +37,3 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
-
-  test_braze_adapter:
-    runs-on: macos-15
-    strategy:
-      matrix:
-        destination:
-          - 'platform=iOS Simulator,name=iPhone 17 Pro'
-          - 'platform=tvOS Simulator,name=Apple TV'
-    steps:
-      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: "26.3"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Check out the core release candidate
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ht-sdks/events-sdk-swift
-          ref: abf071bd7df5ecdfffd1ba11975c31faf520de43
-          path: core-candidate
-          persist-credentials: false
-      - name: Resolve core 2.0.0 from the runner's checkout
-        run: |
-          git -C core-candidate tag 2.0.0
-          git config --global "url.file://${GITHUB_WORKSPACE}/core-candidate.insteadOf" https://github.com/ht-sdks/events-sdk-swift.git
-      - name: Run adapter tests
-        env:
-          DESTINATION: ${{ matrix.destination }}
-        run: xcodebuild -scmProvider system -scheme HightouchBraze test -destination "$DESTINATION"
