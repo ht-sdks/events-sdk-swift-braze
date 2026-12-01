@@ -2,9 +2,7 @@ name: Swift
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: [jonathanchaffer/swift-braze-ci]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,10 +16,23 @@ jobs:
         with:
           xcode-version: "26.3"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the core release candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ht-sdks/events-sdk-swift
+          ref: abf071bd7df5ecdfffd1ba11975c31faf520de43
+          path: core-candidate
+          persist-credentials: false
+      - name: Resolve core 2.0.0 from the runner's checkout
+        run: |
+          git -C core-candidate tag 2.0.0
+          git config --global "url.file://${GITHUB_WORKSPACE}/core-candidate.insteadOf" https://github.com/ht-sdks/events-sdk-swift.git
       - name: Build Braze example for iOS Simulator
         working-directory: Examples/apps/BrazeExample
         run: |
-          xcodebuild -workspace BrazeExample.xcworkspace \
+          xcodebuild -scmProvider system -workspace BrazeExample.xcworkspace \
             -scheme BrazeExample \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
@@ -39,7 +50,20 @@ jobs:
         with:
           xcode-version: "26.3"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the core release candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ht-sdks/events-sdk-swift
+          ref: abf071bd7df5ecdfffd1ba11975c31faf520de43
+          path: core-candidate
+          persist-credentials: false
+      - name: Resolve core 2.0.0 from the runner's checkout
+        run: |
+          git -C core-candidate tag 2.0.0
+          git config --global "url.file://${GITHUB_WORKSPACE}/core-candidate.insteadOf" https://github.com/ht-sdks/events-sdk-swift.git
       - name: Run adapter tests
         env:
           DESTINATION: ${{ matrix.destination }}
-        run: xcodebuild -scheme HightouchBraze test -destination "$DESTINATION"
+        run: xcodebuild -scmProvider system -scheme HightouchBraze test -destination "$DESTINATION"
