@@ -18,10 +18,15 @@ jobs:
         with:
           xcode-version: "26.3"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Temporary until core SDK 2.0.0 is published. Remove this action call and
+      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
+      - uses: ./.github/actions/core-candidate
       - name: Build Braze example for iOS Simulator
         working-directory: Examples/apps/BrazeExample
         run: |
-          xcodebuild -workspace BrazeExample.xcworkspace \
+          xcodebuild -scmProvider system -workspace BrazeExample.xcworkspace \
             -scheme BrazeExample \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
@@ -39,7 +44,12 @@ jobs:
         with:
           xcode-version: "26.3"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Temporary until core SDK 2.0.0 is published. Remove this action call and
+      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
+      - uses: ./.github/actions/core-candidate
       - name: Run adapter tests
         env:
           DESTINATION: ${{ matrix.destination }}
-        run: xcodebuild -scheme HightouchBraze test -destination "$DESTINATION"
+        run: xcodebuild -scmProvider system -scheme HightouchBraze test -destination "$DESTINATION"
