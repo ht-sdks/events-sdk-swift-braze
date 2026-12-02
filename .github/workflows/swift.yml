@@ -2,9 +2,12 @@ name: Swift
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      # Run the cleanup stack before its pull request targets main.
+      - jonathanchaffer/remove-swift-braze-ci-fallback
   pull_request:
-    types: [opened, synchronize, reopened]
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
