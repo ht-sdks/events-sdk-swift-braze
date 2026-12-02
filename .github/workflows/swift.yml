@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -20,13 +19,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Temporary until core SDK 2.0.0 is published. Remove this action call and
-      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
-      - uses: ./.github/actions/core-candidate
       - name: Build Braze example for iOS Simulator
         working-directory: Examples/apps/BrazeExample
         run: |
-          xcodebuild -scmProvider system -workspace BrazeExample.xcworkspace \
+          xcodebuild -workspace BrazeExample.xcworkspace \
             -scheme BrazeExample \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
@@ -48,9 +44,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Temporary until core SDK 2.0.0 is published. Remove this action call and
-      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
-      - uses: ./.github/actions/core-candidate
       - name: Run adapter tests
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -63,5 +56,5 @@ jobs:
               [.devices | to_entries[] |
                 select(.key | startswith("com.apple.CoreSimulator.SimRuntime." + $platform + "-")) |
                 .value[] | select(.isAvailable and .name == $device)] | last.udid')
-          xcodebuild -scmProvider system -scheme HightouchBraze test \
+          xcodebuild -scheme HightouchBraze test \
             -destination "platform=$PLATFORM Simulator,id=$simulator_id"
