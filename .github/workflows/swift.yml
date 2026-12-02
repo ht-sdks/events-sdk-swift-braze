@@ -36,9 +36,11 @@ jobs:
     runs-on: macos-15
     strategy:
       matrix:
-        destination:
-          - 'platform=iOS Simulator,name=iPhone 17 Pro'
-          - 'platform=tvOS Simulator,name=Apple TV'
+        include:
+          - platform: iOS
+            device: iPhone 17 Pro
+          - platform: tvOS
+            device: Apple TV
     steps:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
@@ -51,5 +53,15 @@ jobs:
       - uses: ./.github/actions/core-candidate
       - name: Run adapter tests
         env:
-          DESTINATION: ${{ matrix.destination }}
-        run: xcodebuild -scmProvider system -scheme HightouchBraze test -destination "$DESTINATION"
+          PLATFORM: ${{ matrix.platform }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          # Initialize CoreSimulator before asking Xcode to resolve the test destination.
+          xcrun simctl list runtimes
+          simulator_id=$(xcrun simctl list devices available --json | jq -er \
+            --arg platform "$PLATFORM" --arg device "$DEVICE" '
+              [.devices | to_entries[] |
+                select(.key | startswith("com.apple.CoreSimulator.SimRuntime." + $platform + "-")) |
+                .value[] | select(.isAvailable and .name == $device)] | last.udid')
+          xcodebuild -scmProvider system -scheme HightouchBraze test \
+            -destination "platform=$PLATFORM Simulator,id=$simulator_id"
