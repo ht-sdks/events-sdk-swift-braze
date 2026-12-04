@@ -2,10 +2,7 @@ name: Swift
 
 on:
   push:
-    branches:
-      - main
-      # Run the cleanup stack before its pull request targets main.
-      - jonathanchaffer/remove-swift-braze-ci-fallback
+    branches: [main]
   pull_request:
     branches: [main]
 
