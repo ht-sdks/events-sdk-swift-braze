@@ -1,0 +1,67 @@
+name: Swift
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_braze_example:
+    runs-on: macos-15
+    steps:
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: "26.3"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Temporary until core SDK 2.0.0 is published. Remove this action call and
+      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
+      - uses: ./.github/actions/core-candidate
+      - name: Build Braze example for iOS Simulator
+        working-directory: Examples/apps/BrazeExample
+        run: |
+          xcodebuild -scmProvider system -workspace BrazeExample.xcworkspace \
+            -scheme BrazeExample \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+  test_braze_adapter:
+    runs-on: macos-15
+    strategy:
+      matrix:
+        include:
+          - platform: iOS
+            device: iPhone 17 Pro
+          - platform: tvOS
+            device: Apple TV
+    steps:
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: "26.3"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Temporary until core SDK 2.0.0 is published. Remove this action call and
+      # -scmProvider system, which lets Xcode honor the runner-local Git mapping.
+      - uses: ./.github/actions/core-candidate
+      - name: Run adapter tests
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          # Initialize CoreSimulator before asking Xcode to resolve the test destination.
+          xcrun simctl list runtimes
+          simulator_id=$(xcrun simctl list devices available --json | jq -er \
+            --arg platform "$PLATFORM" --arg device "$DEVICE" '
+              [.devices | to_entries[] |
+                select(.key | startswith("com.apple.CoreSimulator.SimRuntime." + $platform + "-")) |
+                .value[] | select(.isAvailable and .name == $device)] | last.udid')
+          xcodebuild -scmProvider system -scheme HightouchBraze test \
+            -destination "platform=$PLATFORM Simulator,id=$simulator_id"
